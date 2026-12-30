@@ -75,6 +75,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.neuttsdemo.ui.ChipRow
+import com.example.neuttsdemo.ui.ClearButton
 import com.example.neuttsdemo.ui.NeuTtsTheme
 import com.example.neuttsdemo.ui.SectionLabel
 import com.example.neuttsdemo.ui.Success
@@ -118,6 +119,7 @@ class AppState {
     var needsModels by mutableStateOf(false)   // weights not downloaded yet
     var modelVersion by mutableStateOf("")
     var statusText by mutableStateOf("Starting…")
+    var defaultLang by mutableStateOf("en")      // language the default texts were filled for
     var normalised by mutableStateOf<String?>(null)
     var words by mutableStateOf<List<WordTiming>>(emptyList())
     var voices by mutableStateOf<List<Voice>>(emptyList())
@@ -132,11 +134,6 @@ class AppState {
     var cloneStatus by mutableStateOf("")
     var cloneWarnings by mutableStateOf(0)
 }
-
-/** A sample script so a first-time cloner knows what to read. */
-const val SAMPLE_SCRIPT =
-    "Hi! I'm recording a short sample of my voice, so this phone can learn how I sound, " +
-        "with no internet at all."
 
 @Composable
 fun NeuTtsApp() {
@@ -205,8 +202,11 @@ fun NeuTtsApp() {
         }
     }
 
+    // First fill: default texts for the starting language, per field.
     LaunchedEffect(Unit) {
-        if (state.recTranscript.isBlank()) state.recTranscript = SAMPLE_SCRIPT
+        state.defaultLang = state.language
+        if (state.text.isBlank()) state.text = Samples.tts(state.language)
+        if (state.recTranscript.isBlank()) state.recTranscript = Samples.clone(state.recLanguage)
     }
 
     fun speak() {
@@ -451,10 +451,14 @@ private fun SpeakTab(
     OutlinedTextField(
         value = state.text, onValueChange = { state.text = it },
         label = { Text("Say something") }, modifier = Modifier.fillMaxWidth(), minLines = 4,
+        trailingIcon = { ClearButton(state.text.isNotEmpty()) { state.text = "" } },
     )
 
     ChipRow("Speak in", Languages.codes, state.language, { code ->
+        val old = state.language
         state.language = code
+        // Swap the default only while it is still untouched.
+        if (state.text == Samples.tts(old)) state.text = Samples.tts(code)
         // A selected clone stays selected: it can speak in any language.
         val current = state.voices.firstOrNull { it.name == state.voiceName }
         if (current == null || !current.cloned) {
@@ -574,15 +578,19 @@ private fun CloneTab(
     OutlinedTextField(value = state.recName, onValueChange = { state.recName = it },
         label = { Text("New voice name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
 
-    ChipRow("Recording language", Languages.codes, state.recLanguage, { state.recLanguage = it },
-            labelOf = Languages::label)
+    ChipRow("Recording language", Languages.codes, state.recLanguage, { code ->
+        val old = state.recLanguage
+        state.recLanguage = code
+        if (state.recTranscript == Samples.clone(old)) state.recTranscript = Samples.clone(code)
+    }, labelOf = Languages::label)
 
     Card(shape = RoundedCornerShape(16.dp),
          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionLabel("Read this aloud")
             OutlinedTextField(value = state.recTranscript, onValueChange = { state.recTranscript = it },
-                modifier = Modifier.fillMaxWidth(), minLines = 3)
+                modifier = Modifier.fillMaxWidth(), minLines = 3,
+                trailingIcon = { ClearButton(state.recTranscript.isNotEmpty()) { state.recTranscript = "" } })
             Text("Edit the words until they match exactly what you record.",
                  style = MaterialTheme.typography.bodySmall,
                  color = MaterialTheme.colorScheme.onSurfaceVariant)

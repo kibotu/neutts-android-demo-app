@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -17,6 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/** The little × at the end of a filled text field. */
+@Composable
+fun ClearButton(visible: Boolean, onClear: () -> Unit) {
+    if (visible) {
+        IconButton(onClick = onClear) {
+            Icon(Icons.Default.Close, contentDescription = "Clear")
+        }
+    }
+}
 
 /** Small-caps section label, like a form field's heading. */
 @Composable

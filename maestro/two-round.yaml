@@ -7,6 +7,7 @@ name: two-round speak test
     visible: "NeuTTS 2.1.0"
     timeout: 120000
 - tapOn: "Say something"
+- tapOn: "Clear"
 - inputText: "The quick brown fox jumps over the lazy dog. This second sentence makes the test long enough that an early cutoff would be obvious."
 - hideKeyboard
 - waitForAnimationToEnd
@@ -17,6 +18,7 @@ name: two-round speak test
 # Round 2: a second session in the same app run — the old shared-flag race killed
 # these early. inputText appends, so this also synthesises a longer combined text.
 - tapOn: "Say something"
+- tapOn: "Clear"
 - inputText: " And here is another sentence after the first one finished, proving the player survives consecutive sessions."
 - hideKeyboard
 - waitForAnimationToEnd
