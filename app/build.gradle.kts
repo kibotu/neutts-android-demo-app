@@ -53,9 +53,21 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isShrinkResources = true
+            isMinifyEnabled = true
             signingConfig = signingConfigs.getByName("demo")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+    bundle {
+        density {
+            enableSplit = true
+        }
+        abi {
+            enableSplit = true
+        }
+        language {
+            enableSplit = false
         }
     }
 }
@@ -66,6 +78,16 @@ ruler {
     locale.set("en")
     screenDensity.set(480)
     sdkVersion.set(37)
+}
+
+tasks.configureEach {
+    if (name == "bundleRelease") {
+        finalizedBy("analyzeReleaseBundle")
+    }
+
+    if (name == "analyzeReleaseBundle") {
+        dependsOn("bundleRelease")
+    }
 }
 
 dependencies {

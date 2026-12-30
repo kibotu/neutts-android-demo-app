@@ -12,6 +12,11 @@ through a small JNI bridge, plus the `neutts.aar` built from source.
 |---|---|
 | ![Speak tab](docs/screenshots/speak.png) | ![Clone tab](docs/screenshots/clone.png) |
 
+## Demo
+
+[Watch the app speak a sentence end to end](docs/demo.mp4) — 26 s, 0.6 MB,
+driven by maestro (`maestro record maestro/speak.yaml`), re-encoded with x264.
+
 ## Features
 
 - **Text to speech** in 9 languages, 20 stock voices, streaming or whole-buffer.

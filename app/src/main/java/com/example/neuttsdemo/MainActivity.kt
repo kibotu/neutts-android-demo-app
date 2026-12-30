@@ -3,6 +3,8 @@ package com.example.neuttsdemo
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -209,7 +211,9 @@ fun NeuTtsApp() {
 
     fun speak() {
         if (state.busy || !state.engineReady) return
+        // Match by name first; a clone picked under another language still resolves.
         val voice = state.voices.firstOrNull { it.name == state.voiceName && it.language == state.language }
+            ?: state.voices.firstOrNull { it.name == state.voiceName }
         if (voice == null) { state.statusText = "Choose a voice"; return }
         if (state.text.isBlank()) { state.statusText = "Type something first"; return }
         state.busy = true
@@ -451,11 +455,23 @@ private fun SpeakTab(
 
     ChipRow("Speak in", Languages.codes, state.language, { code ->
         state.language = code
-        state.voiceName = voicesFor(code).firstOrNull()?.name ?: ""
+        // A selected clone stays selected: it can speak in any language.
+        val current = state.voices.firstOrNull { it.name == state.voiceName }
+        if (current == null || !current.cloned) {
+            state.voiceName = voicesFor(code).firstOrNull()?.name ?: ""
+        }
     }, labelOf = Languages::label)
 
-    ChipRow("Voice", voicesFor(state.language).map { it.name }, state.voiceName,
-            onSelect = { state.voiceName = it })
+    // A cloned voice is a speaker embedding: the engine speaks it in any
+    // language, so clones lead the list under every language.
+    val shown = state.voices.filter { it.cloned } + voicesFor(state.language)
+    ChipRow("Voice", shown.map { it.name }, state.voiceName,
+            onSelect = { state.voiceName = it },
+            labelOf = { name ->
+                val v = shown.first { it.name == name }
+                if (v.cloned && v.language != state.language)
+                    "${v.name} · ${Languages.label(v.language)}" else v.name
+            })
 
     EngineOptions(state)
 
@@ -677,6 +693,7 @@ private fun ModelDownloadCard(onFinished: () -> Unit) {
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var fraction by remember { mutableStateOf(0f) }
 
@@ -704,6 +721,7 @@ private fun ModelDownloadCard(onFinished: () -> Unit) {
             Button(
                 onClick = {
                     running = true
+                    failed = false
                     fraction = 0f
                     note = "Starting…"
                     scope.launch {
@@ -715,16 +733,30 @@ private fun ModelDownloadCard(onFinished: () -> Unit) {
                         result.onSuccess {
                             prefs(context).edit().putString("hf_token", token).apply()
                             onFinished()
-                        }.onFailure { note = "Download failed: ${it.message}" }
+                        }.onFailure {
+                            note = "Download failed: ${it.message}"
+                            failed = true
+                        }
                     }
                 },
                 enabled = token.isNotBlank() && !running,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (running) "Downloading…" else "Download models (~224 MB)") }
-            if (running) {
-                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                Text(note, style = MaterialTheme.typography.bodySmall,
-                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (running) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // No token yet, or the last attempt failed: the terms have to be
+            // accepted on the model repo before any token can download it.
+            if (token.isBlank() || failed) {
+                TextButton(onClick = {
+                    val opened = runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW,
+                                   Uri.parse("https://huggingface.co/neuphonic/neutts-mini-1"))
+                        )
+                    }.isSuccess
+                    if (!opened) note = "No browser found on this device"
+                }) { Text("Agree to the license on Hugging Face") }
             }
             Text("The token is kept on this device only.",
                  style = MaterialTheme.typography.bodySmall,
