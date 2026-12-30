@@ -1,0 +1,19 @@
+# Line endings: normalize text, never touch binary assets (CRLF would corrupt them).
+* text=auto
+
+*.aar binary
+*.aab binary
+*.apk binary
+*.bin binary
+*.def binary
+*.gguf binary
+*.jar binary
+*.jks binary
+*.keystore binary
+*.mtv binary
+*.png binary
+*.so binary
+
+# Shell scripts and the wrapper must stay LF on every platform.
+*.sh text eol=lf
+gradlew text eol=lf

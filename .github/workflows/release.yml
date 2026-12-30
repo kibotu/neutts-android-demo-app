@@ -1,0 +1,58 @@
+name: release
+
+# Release tags are plain versions, e.g. 1.0.0 — no "v" prefix.
+on:
+  push:
+    tags:
+      - "*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # AGP auto-installs the pinned platform, NDK and CMake once licenses pass.
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+
+      # The gated model weights are not in the repo (see README); this fetches them
+      # with the repo's HF_TOKEN secret. The token's account must have accepted
+      # the model repo's terms.
+      - name: Fetch gated models
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          [ -n "$HF_TOKEN" ] || { echo "::error::HF_TOKEN secret missing (gated model access)"; exit 1; }
+          base="https://huggingface.co/neuphonic/neutts-mini-1/resolve/main"
+          dir="app/src/main/assets/models"
+          mkdir -p "$dir/japanese"
+          for f in neutts-backbone-q8_0.gguf neutts-decoder-q8_0.gguf neutts-voice-encoder-q8_0.gguf; do
+            curl -fsSL -H "Authorization: Bearer $HF_TOKEN" -o "$dir/$f" "$base/$f"
+          done
+          for f in char.bin COPYING left-id.def matrix.bin pos-id.def rewrite.def right-id.def sys.dic unk.dic; do
+            curl -fsSL -H "Authorization: Bearer $HF_TOKEN" -o "$dir/japanese/$f" "$base/japanese/$f"
+          done
+
+      - name: Build signed APK and AAB
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
+
+      - name: Attach artifacts to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          notes=$(awk -v h="## [$tag]" 'index($0, h) { found=1; next } /^## \[/ { found=0 } found' CHANGELOG.md)
+          gh release create "$tag" --title "$tag" --notes "$notes" \
+            app/build/outputs/apk/release/*.apk \
+            app/build/outputs/bundle/release/*.aab

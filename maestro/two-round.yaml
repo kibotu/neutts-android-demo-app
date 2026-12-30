@@ -1,0 +1,29 @@
+appId: com.example.neuttsdemo
+name: two-round speak test
+---
+# Round 1: long text, streaming, must play to "Done".
+- launchApp
+- extendedWaitUntil:
+    visible: "NeuTTS 2.1.0"
+    timeout: 120000
+- tapOn: "Say something"
+- inputText: "The quick brown fox jumps over the lazy dog. This second sentence makes the test long enough that an early cutoff would be obvious."
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: "Speak"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 120000
+# Round 2: a second session in the same app run — the old shared-flag race killed
+# these early. inputText appends, so this also synthesises a longer combined text.
+- tapOn: "Say something"
+- inputText: " And here is another sentence after the first one finished, proving the player survives consecutive sessions."
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: "Speak"
+- extendedWaitUntil:
+    visible: "Synthesising…"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 120000

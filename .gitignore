@@ -1,0 +1,16 @@
+# Build output
+.gradle/
+.cxx/
+app/build/
+build/reports/
+out/
+*.log
+
+# Gated model weights (224 MB): fetch them per README, never commit.
+app/src/main/assets/models/
+
+# Local machine config
+local.properties
+.idea/
+*.iml
+captures/

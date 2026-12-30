@@ -1,0 +1,21 @@
+appId: com.example.neuttsdemo
+name: NeuTTS speak smoke test
+---
+# The first launch copies the bundled models; later launches are quick. Either way,
+# wait for the engine to reach "Ready" before driving the UI.
+- launchApp
+# The status card's title reads "NeuTTS 2.1.0" once the engine is ready (it reads
+# "Loading…" before that). Maestro matches text exactly, so anchor on that node.
+- extendedWaitUntil:
+    visible: "NeuTTS 2.1.0"
+    timeout: 120000
+- tapOn: "Say something"
+- inputText: "Hello! This is NeuTTS speaking on my phone."
+# The soft keyboard would cover the Speak button; dismiss it and let the layout settle.
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: "Speak"
+# Streaming synthesis + playback finishes with the status "Done".
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 60000
