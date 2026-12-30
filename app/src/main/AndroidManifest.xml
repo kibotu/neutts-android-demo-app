@@ -3,6 +3,8 @@
 
     <!-- Voice cloning records a short sample; the rest of the app is fully offline. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- One-time download of the gated model weights on first launch. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application

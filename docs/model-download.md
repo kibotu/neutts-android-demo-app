@@ -3,6 +3,10 @@
 > This guide is plain markdown that reads like a Jupyter notebook.
 > Run the `In [n]` cells top to bottom; `Out [n]` shows what you should see.
 > Nothing here is optional except the last cell.
+>
+> Prefer the app to do it? On first launch it downloads exactly these files
+> itself (the "Model files" card). This guide is the manual route: offline
+> setup, or checking copies against the repo's `SHA256SUMS`.
 
 ---
 

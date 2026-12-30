@@ -2,6 +2,7 @@ package com.example.neuttsdemo
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -68,6 +69,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.neuttsdemo.ui.ChipRow
@@ -79,6 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.abs
@@ -110,6 +113,7 @@ class AppState {
     var sentences by mutableStateOf(false)
     var busy by mutableStateOf(false)
     var engineReady by mutableStateOf(false)
+    var needsModels by mutableStateOf(false)   // weights not downloaded yet
     var modelVersion by mutableStateOf("")
     var statusText by mutableStateOf("Starting…")
     var normalised by mutableStateOf<String?>(null)
@@ -155,11 +159,19 @@ fun NeuTtsApp() {
 
     fun voicesFor(lang: String) = state.voices.filter { it.language == lang }
 
-    // Copy the bundled files out of assets, then open the model.
-    LaunchedEffect(Unit) {
+    // Copy the small bundled pieces out of assets, then open the model. The
+    // weights are a runtime download; until they are on disk, the UI shows the
+    // download card instead of the engine.
+    suspend fun loadEngine() {
         val files = context.filesDir
         state.statusText = "Preparing model files…"
         withContext(Dispatchers.IO) { Assets.ensureCopied(context) }
+        if (!Models.present(File(files, "models"))) {
+            state.needsModels = true
+            state.statusText = "Model files missing"
+            return
+        }
+        state.needsModels = false
         state.statusText = "Loading model…"
         val ok = withContext(Dispatchers.Default) {
             NeuTts.nativeOpen(
@@ -180,6 +192,8 @@ fun NeuTtsApp() {
             state.statusText = "Model failed to load: ${NeuTts.nativeLastError()}"
         }
     }
+
+    LaunchedEffect(Unit) { loadEngine() }
 
     // Ticks the recording timer while the mic is open.
     LaunchedEffect(state.isRecording) {
@@ -364,6 +378,7 @@ fun NeuTtsApp() {
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     StatusBanner(state)
+                    if (state.needsModels) ModelDownloadCard { scope.launch { loadEngine() } }
                     if (state.selectedTab == 0) {
                         SpeakTab(state, ::voicesFor, ::speak, ::stopSpeech, ::normalise)
                     } else {
@@ -654,6 +669,72 @@ private fun RecordingWave(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Token field + progress for the one-time gated-model download. */
+@Composable
+private fun ModelDownloadCard(onFinished: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var token by remember { mutableStateOf("") }
+    var running by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    var fraction by remember { mutableStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        token = prefs(context).getString("hf_token", "").orEmpty()
+    }
+
+    Card(shape = RoundedCornerShape(16.dp),
+         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("Model files")
+            Text(
+                "The ~224 MB model weights are not inside the app: they live in a gated " +
+                    "Hugging Face repo. Paste a token from an account that accepted the terms " +
+                    "and the app downloads them into internal storage, once.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = token, onValueChange = { token = it },
+                label = { Text("Hugging Face token") },
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+            )
+            Button(
+                onClick = {
+                    running = true
+                    fraction = 0f
+                    note = "Starting…"
+                    scope.launch {
+                        val result = Models.download(File(context.filesDir, "models"), token) { done, name, frac ->
+                            fraction = (done + frac) / Models.fileCount
+                            note = "$name  ${"%.0f".format(frac * 100)}%"
+                        }
+                        running = false
+                        result.onSuccess {
+                            prefs(context).edit().putString("hf_token", token).apply()
+                            onFinished()
+                        }.onFailure { note = "Download failed: ${it.message}" }
+                    }
+                },
+                enabled = token.isNotBlank() && !running,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (running) "Downloading…" else "Download models (~224 MB)") }
+            if (running) {
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                Text(note, style = MaterialTheme.typography.bodySmall,
+                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("The token is kept on this device only.",
+                 style = MaterialTheme.typography.bodySmall,
+                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun prefs(context: Context) =
+    context.getSharedPreferences("neutts-demo", Context.MODE_PRIVATE)
 
 private fun warnText(bits: Int): String {
     val out = ArrayList<String>()

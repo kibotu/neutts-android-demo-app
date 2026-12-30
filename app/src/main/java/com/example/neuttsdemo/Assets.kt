@@ -21,9 +21,11 @@ object Assets {
     fun stockVoice(files: File, name: String) = File(files, "voices/$name.mtv")
     fun clonedVoice(files: File, name: String) = File(files, "voices/cloned/$name.mtv")
 
+    // The model weights are NOT here: they are gated, so the app downloads them
+    // into filesDir/models at runtime (see Models.kt). Only the small, open
+    // pieces ship in the APK.
     fun ensureCopied(context: Context) {
         val files = context.filesDir
-        copyDirIfNeeded(context.assets, "models", File(files, "models"))
         copyDirIfNeeded(context.assets, "voices", File(files, "voices"))
         copyDirIfNeeded(context.assets, "neutts-data", dataDir(files))
     }

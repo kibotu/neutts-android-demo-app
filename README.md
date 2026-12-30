@@ -26,8 +26,9 @@ through a small JNI bridge, plus the `neutts.aar` built from source.
 
 1. Download `app-release.apk` from [Releases](../../releases) and install it
    (`adb install app-release.apk`, or sideload).
-2. First launch copies ~225 MB of models into internal storage. That takes
-   30–60 s once; later launches are quick.
+2. First launch offers to download the ~224 MB model weights from Hugging
+   Face (gated repo): paste a token from an account that accepted the terms.
+   Wi-Fi advised, once; the token is kept on the device only.
 3. **Text to speech**: type, pick language and voice, press **Speak**.
    **Voice cloning**: **Record** a few seconds, edit the transcript until it
    matches what you said, then **Clone voice** and tap the new voice in
@@ -43,19 +44,12 @@ Requirements: JDK 17+, Android SDK with platform 37, NDK 28.2.13676358 and
 CMake 3.31.1 (the Gradle wrapper fetches Gradle itself). The prebuilt
 `app/libs/neutts.aar` and the 2.7 MB stock voices are checked in.
 
-The 224 MB model weights are **not** in the repo: they sit behind a gated
-Hugging Face license. Fetch them once into `app/src/main/assets/models/` from
-[neuphonic/neutts-mini-1](https://huggingface.co/neuphonic/neutts-mini-1) —
-accept the terms with your account, then download with your token:
-
-- `neutts-backbone-q8_0.gguf`
-- `neutts-decoder-q8_0.gguf`
-- `neutts-voice-encoder-q8_0.gguf`
-- `japanese/` — char.bin, COPYING, left-id.def, matrix.bin, pos-id.def,
-  rewrite.def, right-id.def, sys.dic, unk.dic
-
-The release workflow performs the same fetch using the `HF_TOKEN` repo secret.
-Step-by-step, notebook style: [docs/model-download.md](docs/model-download.md).
+The 224 MB model weights are neither bundled nor in the repo: they sit behind
+a gated Hugging Face license, so **the app downloads them at runtime** into
+internal storage on first launch (see Getting started). A build needs no
+fetch. For a manual or offline copy of the same files — or to check copies
+against the repo's `SHA256SUMS` — see the notebook-style guide
+[docs/model-download.md](docs/model-download.md).
 
 ```
 ./gradlew :app:assembleDebug        # debug APK
@@ -68,6 +62,17 @@ demo identity for sideloading only — this app is not meant for a store.
 
 The AAR can only be rebuilt on Linux or in Docker (the ICU text front end
 needs a Linux/macOS host); see `build/build-aar.sh`.
+
+## Size analysis
+
+[Ruler](https://github.com/kibotu/ruler) measures the bundle file by file for
+the target device:
+
+```
+./gradlew :app:analyzeReleaseBundle
+```
+
+HTML and JSON reports land in `app/build/reports/ruler/release/`.
 
 ## Tests
 

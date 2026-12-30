@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     // Compose compiler plugin; brings Kotlin (built-in Kotlin, no kotlin-android plugin).
     id("org.jetbrains.kotlin.plugin.compose")
+    // Bundle size analysis: ./gradlew :app:analyzeReleaseBundle
+    id("net.kibotu.ruler") version "4.9.0"
 }
 
 android {
@@ -56,6 +58,14 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+}
+
+// Ruler splits the bundle for the device we actually ship to (Pixel 10).
+ruler {
+    abi.set("arm64-v8a")
+    locale.set("en")
+    screenDensity.set(480)
+    sdkVersion.set(37)
 }
 
 dependencies {

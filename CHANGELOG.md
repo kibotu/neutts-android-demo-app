@@ -17,5 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text normalisation preview, seed, thread count, sentence-splitting and
   streaming options.
 - Night-theme Material 3 UI with edge-to-edge layout.
+- Runtime download of the gated ~224 MB model weights into internal storage
+  (token field, per-file progress, atomic writes), keeping the APK small and
+  the repo free of models.
 - GitHub Actions workflow that builds a signed APK and an AAB on version tags
   and attaches them to the GitHub release.
+- Ruler bundle-size analysis (`analyzeReleaseBundle`) configured for arm64,
+  en, 480 dpi, SDK 37.

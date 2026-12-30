@@ -24,24 +24,8 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
 
-      # The gated model weights are not in the repo (see README); this fetches them
-      # with the repo's HF_TOKEN secret. The token's account must have accepted
-      # the model repo's terms.
-      - name: Fetch gated models
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          [ -n "$HF_TOKEN" ] || { echo "::error::HF_TOKEN secret missing (gated model access)"; exit 1; }
-          base="https://huggingface.co/neuphonic/neutts-mini-1/resolve/main"
-          dir="app/src/main/assets/models"
-          mkdir -p "$dir/japanese"
-          for f in neutts-backbone-q8_0.gguf neutts-decoder-q8_0.gguf neutts-voice-encoder-q8_0.gguf; do
-            curl -fsSL -H "Authorization: Bearer $HF_TOKEN" -o "$dir/$f" "$base/$f"
-          done
-          for f in char.bin COPYING left-id.def matrix.bin pos-id.def rewrite.def right-id.def sys.dic unk.dic; do
-            curl -fsSL -H "Authorization: Bearer $HF_TOKEN" -o "$dir/japanese/$f" "$base/japanese/$f"
-          done
-
+      # No model fetch here: the app downloads the gated weights at runtime,
+      # so the APK/AAB stay small and the repo stays model-free.
       - name: Build signed APK and AAB
         run: |
           chmod +x gradlew
