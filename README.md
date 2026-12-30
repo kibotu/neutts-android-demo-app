@@ -55,6 +55,7 @@ accept the terms with your account, then download with your token:
   rewrite.def, right-id.def, sys.dic, unk.dic
 
 The release workflow performs the same fetch using the `HF_TOKEN` repo secret.
+Step-by-step, notebook style: [docs/model-download.md](docs/model-download.md).
 
 ```
 ./gradlew :app:assembleDebug        # debug APK
